@@ -6,12 +6,12 @@ Backend desarrollado en **Node.js (v24 / >= 20.12)** y **Express**, dividido en 
 
 ## 1. Arquitectura general y ramas
 
-| Microservicio | Rama | Carpeta | Puerto local | Base de datos / Esquema | Responsabilidad |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Autenticación** | `srv-autenticacion` | `Autenticacion/` | `3001` | Supabase (`authentication`) | Registro, verificación de correo (`@emailjs/nodejs`), login con correo/Google/Facebook, emisión y firma de JWT (HS256). |
-| **Gestión de personal** | `srv-gestion` | `Gestion/` | `3000` | Supabase (`personal_management`) | CRUD completo de personas (`USUARIO`), teléfonos (`TELEFONO`), redes sociales (`RED_SOCIAL`) y perfiles (`PERFIL_SOCIAL`). Verifica JWT por sí mismo. |
-| **Reportes** | `srv-reportes` | `Reportes/` | `3002` | Sin base propia (HTTPS a Gestión) | Verifica JWT, consulta a Gestión por HTTPS reenviando el token y genera el PDF con `pdfkit`. |
-| **Documentación y contratos** | `main` | Raíz | — | — | README general y colección de Postman (`postman/`). No se despliega. |
+| Microservicio | Rama | Puerto local | Base de datos / Esquema | Responsabilidad |
+| :--- | :--- | :--- | :--- | :--- |
+| **Autenticación** | `srv-autenticacion` | `3001` | Supabase (`authentication`) | Registro, verificación de correo (`@emailjs/nodejs`), login con correo/Google/Facebook, emisión y firma de JWT (HS256). |
+| **Gestión de personal** | `srv-gestion` | `3000` | Supabase (`personal_management`) | CRUD completo de personas (`USUARIO`), teléfonos (`TELEFONO`), redes sociales (`RED_SOCIAL`) y perfiles (`PERFIL_SOCIAL`). Verifica JWT por sí mismo. |
+| **Reportes** | `srv-reportes` | `3002` | Sin base propia (HTTPS a Gestión) | Verifica JWT, consulta a Gestión por HTTPS reenviando el token y genera el PDF con `pdfkit`. |
+| **Documentación y contratos** | `main` | — | — | README general y colección de Postman (`postman/`). No se despliega. |
 
 ```text
 Cliente (React Native / Postman)
@@ -26,15 +26,15 @@ Cliente (React Native / Postman)
 
 | Patrón | Servicio y archivo | Problema que resuelve | Justificación |
 | :--- | :--- | :--- | :--- |
-| **Singleton** | `srv-autenticacion` (`Autenticacion/src/config/database.js`, `utils/logger.js`)<br>`srv-gestion` (`Gestion/src/config/database.js`, `utils/logger.js`)<br>`srv-reportes` (`Reportes/src/utils/logger.js`) | Evitar múltiples pools de conexiones hacia Supabase y unificar el logging estructurado. | Garantiza una única instancia compartida de `pg.Pool` y `Logger` por servicio. |
-| **Strategy** | `srv-autenticacion` (`Autenticacion/src/patterns/auth-strategy/*.js`) | Soportar múltiples métodos de ingreso (correo, Google, Facebook) sin acoplar condicionales en el servicio. | Cada proveedor implementa el contrato común `autenticar()`. |
-| **Factory Method** | `srv-autenticacion` (`Autenticacion/src/patterns/auth-strategy/auth-strategy.factory.js`)<br>`srv-reportes` (`Reportes/src/patterns/report-generator.factory.js`) | Instanciar la estrategia de login o el generador de reporte adecuado en tiempo de ejecución. | Desacopla los servicios y fachadas de las implementaciones concretas. |
-| **Adapter** | `srv-autenticacion` (`Autenticacion/src/patterns/oauth-adapter.js`)<br>`srv-gestion` (`Gestion/src/patterns/persona-dto.adapter.js`)<br>`srv-reportes` (`Reportes/src/patterns/reporte-data.adapter.js`) | Normalizar payloads externos heterogéneos (Google/Facebook, camelCase/snake_case, JSON de Gestión). | Permite que los servicios trabajen con DTOs y entidades uniformes. |
-| **Repository** | `srv-autenticacion` (`Autenticacion/src/repositories/*.js`)<br>`srv-gestion` (`Gestion/src/repositories/*.js`) | Aislar todas las sentencias SQL parametrizadas fuera de controladores y servicios. | Mantiene la separación por capas (`rutas → middleware → controladores → services → modelos`). |
-| **Observer** | `srv-autenticacion` (`Autenticacion/src/patterns/event-bus.js`, `verification-email.observer.js`) | Desacoplar el registro/reenvío del envío de correo vía `@emailjs/nodejs`. | Si EmailJS falla o agota cuota, el servicio informa el detalle sin detener la petición. |
-| **Chain of Responsibility** | `srv-autenticacion` (`Autenticacion/src/patterns/validation-chain.js`)<br>`srv-gestion` (`Gestion/src/patterns/validation-chain.js`) | Encadenar reglas de validación reutilizables antes de ejecutar la lógica de negocio. | Reúne todos los errores por campo en `detalles` para responder `400`. |
-| **Facade** | `srv-gestion` (`Gestion/src/patterns/persona-detalle.facade.js`)<br>`srv-reportes` (`Reportes/src/patterns/reporte.facade.js`) | Orquestar múltiples consultas/pasos en una interfaz simple (`obtenerPersonasCompletas()`, `generarReporte()`). | Evita consultas N+1 en Gestión y simplifica la generación de PDF en Reportes. |
-| **Decorator** | `srv-reportes` (`Reportes/src/patterns/http-client.decorator.js`) | Agregar reintentos y medición de tiempos a las llamadas HTTP hacia `srv-gestion`. | Protege frente a cold starts (~60s) del plan gratuito de Render sin ensuciar el cliente base. |
+| **Singleton** | `srv-autenticacion` (`src/config/database.js`, `src/utils/logger.js`)<br>`srv-gestion` (`src/config/database.js`, `src/utils/logger.js`)<br>`srv-reportes` (`src/utils/logger.js`) | Evitar múltiples pools de conexiones hacia Supabase y unificar el logging estructurado. | Garantiza una única instancia compartida de `pg.Pool` y `Logger` por servicio. |
+| **Strategy** | `srv-autenticacion` (`src/patterns/auth-strategy/*.js`) | Soportar múltiples métodos de ingreso (correo, Google, Facebook) sin acoplar condicionales en el servicio. | Cada proveedor implementa el contrato común `autenticar()`. |
+| **Factory Method** | `srv-autenticacion` (`src/patterns/auth-strategy/auth-strategy.factory.js`)<br>`srv-reportes` (`src/patterns/report-generator.factory.js`) | Instanciar la estrategia de login o el generador de reporte adecuado en tiempo de ejecución. | Desacopla los servicios y fachadas de las implementaciones concretas. |
+| **Adapter** | `srv-autenticacion` (`src/patterns/oauth-adapter.js`)<br>`srv-gestion` (`src/patterns/persona-dto.adapter.js`)<br>`srv-reportes` (`src/patterns/reporte-data.adapter.js`) | Normalizar payloads externos heterogéneos (Google/Facebook, camelCase/snake_case, JSON de Gestión). | Permite que los servicios trabajen con DTOs y entidades uniformes. |
+| **Repository** | `srv-autenticacion` (`src/repositories/*.js`)<br>`srv-gestion` (`src/repositories/*.js`) | Aislar todas las sentencias SQL parametrizadas fuera de controladores y servicios. | Mantiene la separación por capas (`rutas → middleware → controladores → services → modelos`). |
+| **Observer** | `srv-autenticacion` (`src/patterns/event-bus.js`, `src/patterns/verification-email.observer.js`) | Desacoplar el registro/reenvío del envío de correo vía `@emailjs/nodejs`. | Si EmailJS falla o agota cuota, el servicio informa el detalle sin detener la petición. |
+| **Chain of Responsibility** | `srv-autenticacion` (`src/patterns/validation-chain.js`)<br>`srv-gestion` (`src/patterns/validation-chain.js`) | Encadenar reglas de validación reutilizables antes de ejecutar la lógica de negocio. | Reúne todos los errores por campo en `detalles` para responder `400`. |
+| **Facade** | `srv-gestion` (`src/patterns/persona-detalle.facade.js`)<br>`srv-reportes` (`src/patterns/reporte.facade.js`) | Orquestar múltiples consultas/pasos en una interfaz simple (`obtenerPersonasCompletas()`, `generarReporte()`). | Evita consultas N+1 en Gestión y simplifica la generación de PDF en Reportes. |
+| **Decorator** | `srv-reportes` (`src/patterns/http-client.decorator.js`) | Agregar reintentos y medición de tiempos a las llamadas HTTP hacia `srv-gestion`. | Protege frente a cold starts (~60s) del plan gratuito de Render sin ensuciar el cliente base. |
 
 ---
 
@@ -129,10 +129,10 @@ Importa [postman/Microservicios_Personal.postman_collection.json](postman/Micros
 
 ## 6. Despliegue en Render (3 Web Services independientes)
 
-Crea un **Web Service** por rama en Render con **Build Command**: `npm install` y **Start Command**: `npm start`:
+Crea un **Web Service** por rama en Render con **Build Command**: `npm install` y **Start Command**: `npm start` (cada rama tiene `package.json` en su raíz):
 
-1. **`srv-autenticacion`** → Rama `srv-autenticacion` → **Root Directory**: `Autenticacion`
-2. **`srv-gestion`** → Rama `srv-gestion` → **Root Directory**: `Gestion`
-3. **`srv-reportes`** → Rama `srv-reportes` → **Root Directory**: `Reportes`
+1. **`srv-autenticacion`** → Rama `srv-autenticacion`
+2. **`srv-gestion`** → Rama `srv-gestion`
+3. **`srv-reportes`** → Rama `srv-reportes`
 
 Asegúrate de configurar el **mismo `JWT_SECRET`** en los tres servicios, usar el **Session Pooler de Supabase (puerto `5432`, `DB_SSL=true`)** en `Autenticacion` y `Gestion`, y apuntar `GESTION_SERVICE_URL` en `Reportes` a la URL HTTPS pública de `srv-gestion` en Render.
