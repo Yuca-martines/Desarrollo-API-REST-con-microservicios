@@ -6,7 +6,11 @@ const AuthStrategyFactory = require('../patterns/auth-strategy/auth-strategy.fac
 const JwtService = require('./jwt.service');
 const { RequiredFieldsHandler, validateWithChain } = require('../patterns/validation-chain');
 const { UnauthorizedError, ValidationError } = require('../errors/app-error');
-const { sha256Hex, generateRandomToken } = require('../utils/crypto');
+const {
+  sha256Hex,
+  generateAlphanumericCode,
+  generateRandomToken,
+} = require('../utils/crypto');
 
 class OAuthService {
   #db;
@@ -115,7 +119,7 @@ class OAuthService {
       return cuentaObjetivo;
     });
 
-    const rawOAuthCode = generateRandomToken(32);
+    const rawOAuthCode = generateAlphanumericCode(6);
     const expiraEn = new Date(Date.now() + env.ttl.oauthCodeMinutes * 60 * 1000);
 
     await this.#oauthRepo.guardarCodigoOAuth({
@@ -132,7 +136,7 @@ class OAuthService {
   async intercambiarCodigoPorToken(input) {
     validateWithChain([new RequiredFieldsHandler(['codigo'])], input);
 
-    const rawCode = String(input.codigo).trim();
+    const rawCode = String(input.codigo).trim().toUpperCase();
     const registro = await this.#oauthRepo.consumirCodigoOAuth(sha256Hex(rawCode));
 
     if (!registro) {

@@ -23,7 +23,7 @@ const {
 } = require('../errors/app-error');
 const {
   sha256Hex,
-  generateNumericCode,
+  generateAlphanumericCode,
   generateRandomToken,
   safeCompareHex,
 } = require('../utils/crypto');
@@ -74,7 +74,7 @@ class AuthService {
       };
     }
 
-    const rawCode = generateNumericCode(6);
+    const rawCode = generateAlphanumericCode(6);
     const expiraEn = new Date(Date.now() + env.ttl.verificationCodeMinutes * 60 * 1000);
     return {
       tipo: 'codigo',
@@ -171,7 +171,7 @@ class AuthService {
     );
 
     const correo = String(input.correo).trim().toLowerCase();
-    const codigo = String(input.codigo).trim();
+    const codigo = String(input.codigo).trim().toUpperCase();
 
     const cuenta = await this.#cuentaRepo.buscarPorCorreo(correo);
     if (!cuenta) {

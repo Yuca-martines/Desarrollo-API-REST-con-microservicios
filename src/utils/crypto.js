@@ -4,6 +4,16 @@ function sha256Hex(value) {
   return crypto.createHash('sha256').update(String(value)).digest('hex');
 }
 
+const ALPHANUMERIC_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+
+function generateAlphanumericCode(length = 6) {
+  let code = '';
+  for (let i = 0; i < length; i += 1) {
+    code += ALPHANUMERIC_CHARS[crypto.randomInt(0, ALPHANUMERIC_CHARS.length)];
+  }
+  return code;
+}
+
 function generateNumericCode(digits = 6) {
   const max = 10 ** digits;
   const num = crypto.randomInt(0, max);
@@ -24,6 +34,7 @@ function safeCompareHex(hashA, hashB) {
 
 module.exports = {
   sha256Hex,
+  generateAlphanumericCode,
   generateNumericCode,
   generateRandomToken,
   safeCompareHex,

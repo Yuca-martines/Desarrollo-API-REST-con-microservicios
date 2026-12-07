@@ -2,6 +2,7 @@ const express = require('express');
 const authController = require('../controllers/auth.controller');
 const oauthController = require('../controllers/oauth.controller');
 const authMiddleware = require('../middlewares/auth.middleware');
+const oauthGuardMiddleware = require('../middlewares/oauth-guard.middleware');
 
 const router = express.Router();
 
@@ -19,14 +20,18 @@ router.post('/reenviar-verificacion', (req, res, next) =>
 router.post('/login', (req, res, next) => authController.login(req, res, next));
 
 // OAuth 2.0 Google
-router.get('/google', (req, res, next) => oauthController.iniciarGoogle(req, res, next));
-router.get('/google/callback', (req, res, next) =>
+router.get('/google', oauthGuardMiddleware, (req, res, next) =>
+  oauthController.iniciarGoogle(req, res, next)
+);
+router.get('/google/callback', oauthGuardMiddleware, (req, res, next) =>
   oauthController.callbackGoogle(req, res, next)
 );
 
 // OAuth 2.0 Facebook
-router.get('/facebook', (req, res, next) => oauthController.iniciarFacebook(req, res, next));
-router.get('/facebook/callback', (req, res, next) =>
+router.get('/facebook', oauthGuardMiddleware, (req, res, next) =>
+  oauthController.iniciarFacebook(req, res, next)
+);
+router.get('/facebook/callback', oauthGuardMiddleware, (req, res, next) =>
   oauthController.callbackFacebook(req, res, next)
 );
 
