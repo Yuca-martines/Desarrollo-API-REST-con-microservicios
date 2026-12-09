@@ -1,0 +1,16 @@
+{
+  "name": "entregable-backend",
+  "version": "1.0.0",
+  "description": "Paquete npm cliente para consumir los microservicios de Autenticacion, Gestion de Personal y Reportes",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "microservicios",
+    "autenticacion",
+    "gestion",
+    "reportes"
+  ],
+  "type": "commonjs"
+}
